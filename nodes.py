@@ -7,6 +7,7 @@ import torchvision.transforms as T
 from torchvision.transforms.functional import normalize
 from torchvision.ops import masks_to_boxes
 
+import onnxruntime
 import numpy as np
 import cv2
 import math
@@ -14,12 +15,12 @@ from typing import List
 from PIL import Image
 import io
 from scipy import stats
-from insightface.app.common import Face
+from reactor_core.face_objects import Face
 from segment_anything import sam_model_registry
 
-from modules.processing import ProcessingImg2Img
-from modules.shared import state
-# from comfy_extras.chainner_models import model_loading
+from r_modules.processing import ProcessingImg2Img
+from r_modules.shared import state
+
 import comfy.model_management as model_management
 import comfy.utils
 import folder_paths
@@ -55,7 +56,7 @@ from reactor_utils import (
     progress_bar,
     progress_bar_reset
 )
-from reactor_patcher import apply_patch
+
 from r_facelib.utils.face_restoration_helper import FaceRestoreHelper
 from r_basicsr.utils.registry import ARCH_REGISTRY
 import scripts.r_archs.codeformer_arch
@@ -64,6 +65,12 @@ import scripts.r_masking.core as core
 import scripts.r_masking.segs as masking_segs
 
 import scripts.reactor_sfw as sfw
+
+# Nodes:
+from r_dlssnr.dlss5_node import DLSS5FrameEnhancer
+from r_nodes.cinematic_enhancer import ReActorCinematicEnhancer
+from r_nodes.external_boost import ReActorFaceSwapExtract, ReActorFacePasteBack
+from r_nodes.image_loader import ReActorImageLoaderFromPath
 
 
 models_dir = folder_paths.models_dir
@@ -90,6 +97,17 @@ if "ultralytics" not in folder_paths.folder_names_and_paths:
     add_folder_path_and_extensions("ultralytics", [os.path.join(models_dir, "ultralytics")], folder_paths.supported_pt_extensions)
 if "sams" not in folder_paths.folder_names_and_paths:
     add_folder_path_and_extensions("sams", [os.path.join(models_dir, "sams")], folder_paths.supported_pt_extensions)
+
+def apply_log_level(console_log_level):
+    if console_log_level == 0:
+        logger.setLevel(logging.WARNING)
+        onnxruntime.set_default_logger_severity(3) # Убивает ворнинги ORT
+    elif console_log_level == 1:
+        logger.setLevel(logging.STATUS)
+        onnxruntime.set_default_logger_severity(3)
+    elif console_log_level == 2:
+        logger.setLevel(logging.INFO)
+        onnxruntime.set_default_logger_severity(0)
 
 def get_facemodels():
     models_path = os.path.join(FACE_MODELS_PATH, "*")
@@ -159,7 +177,7 @@ class reactor:
     RETURN_TYPES = ("IMAGE","FACE_MODEL","IMAGE")
     RETURN_NAMES = ("SWAPPED_IMAGE","FACE_MODEL","ORIGINAL_IMAGE")
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def __init__(self):
         # self.face_helper = None
@@ -410,6 +428,8 @@ class reactor:
         if isinstance(input_image, torch.Tensor) and input_image.device != device:
             input_image = input_image.to(device)
 
+        original_image = input_image
+        
         if face_boost is not None:
             self.face_boost_enabled = face_boost["enabled"]
             self.boost_model = face_boost["boost_model"]
@@ -423,13 +443,13 @@ class reactor:
         if faces_order is None:
             faces_order = self.faces_order
 
-        apply_patch(console_log_level)
+        apply_log_level(console_log_level)
 
         if not enabled:
-            return (input_image,face_model)
+            return (input_image,face_model,original_image)
         elif source_image is None and face_model is None:
             logger.error("Please provide 'source_image' or `face_model`")
-            return (input_image,face_model)
+            return (input_image,face_model,original_image)
 
         if face_model == "none":
             face_model = None
@@ -488,7 +508,6 @@ class reactor:
             if len(p.bbox) > 0:
                 self.last_swapped_bboxes = p.bbox
                 # self.last_swapped_indices = p.swapped_indexes
-            original_image = input_image
 
             if face_model is None:
                 current_face_model = get_current_faces_model()
@@ -532,7 +551,7 @@ class ReActorPlusOpt:
     RETURN_TYPES = ("IMAGE","FACE_MODEL","IMAGE")
     RETURN_NAMES = ("SWAPPED_IMAGE","FACE_MODEL","ORIGINAL_IMAGE")
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def __init__(self):
         # self.face_helper = None
@@ -542,6 +561,7 @@ class ReActorPlusOpt:
         self.input_faces_index = "0"
         self.source_faces_index = "0"
         self.console_log_level = 1
+        self.restore_swapped_only = True
         # self.face_size = 512
         self.face_boost_enabled = False
         self.restore = True
@@ -586,7 +606,7 @@ class LoadFaceModel:
     RETURN_TYPES = ("FACE_MODEL","STRING")
     RETURN_NAMES = ("FACE_MODEL","FACE_MODEL_NAME")
     FUNCTION = "load_model"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def load_model(self, face_model):
         self.face_model = face_model
@@ -620,7 +640,7 @@ class ReActorWeight:
 
     OUTPUT_NODE = True
 
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def set_weight(self, input_image, faceswap_weight, face_model=None, source_image=None):
 
@@ -665,7 +685,7 @@ class ReActorWeight:
         
         images_list: List[Image.Image] = []
 
-        apply_patch(1)
+        apply_log_level(0)
 
         if len(images) > 0:
 
@@ -724,7 +744,7 @@ class BuildFaceModel:
 
     OUTPUT_NODE = True
 
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def build_face_model(self, image: Image.Image, det_size=(640, 640)):
         logging.StreamHandler.terminator = "\n"
@@ -761,7 +781,7 @@ class BuildFaceModel:
             faces = []
             embeddings = []
 
-            apply_patch(1)
+            apply_log_level(0)
 
             if images is not None:
                 images_list: List[Image.Image] = batch_tensor_to_pil(images)
@@ -854,13 +874,13 @@ class SaveFaceModel:
 
     OUTPUT_NODE = True
 
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def save_model(self, save_mode, face_model_name, select_face_index, image=None, face_model=None, det_size=(640, 640)):
         if save_mode and image is not None:
             source = tensor_to_pil(image)
             source = cv2.cvtColor(np.array(source), cv2.COLOR_RGB2BGR)
-            apply_patch(1)
+            apply_log_level(0)
             logger.status("Building Face Model...")
             face_model_raw = analyze_faces(source, det_size)
             if len(face_model_raw) == 0:
@@ -895,7 +915,7 @@ class RestoreFace:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/PostProcessing"
 
     def execute(self, image, model, visibility, codeformer_weight, facedetection):
         result = reactor.restore_face(
@@ -926,7 +946,7 @@ class RestoreFaceAdvanced:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/PostProcessing"
 
     def execute(
             self, image, model, visibility, codeformer_weight, facedetection, face_selection, sort_by="area", reverse_order=False, take_start=0, take_count=1
@@ -1026,7 +1046,7 @@ class RestoreFaceAdvanced:
                             # Вычисляем центр лица для более точного позиционирования
                             x1 = ((bbox[0] + bbox[2]) / 2) / img_width  # центр x
                             y1 = ((bbox[1] + bbox[3]) / 2) / img_height  # центр y
-                            area = face.shape[0] * face.shape[1]
+                            area = (bbox[2] - bbox[0]) * (bbox[3] - bbox[1])
                             confidence = bbox[4] if len(bbox) > 4 else 1.0
                         else:
                             # Если информация о bbox недоступна, используем приблизительные данные
@@ -1077,8 +1097,12 @@ class RestoreFaceAdvanced:
                         selected_indices = filtered_indices[take_start:take_start + take_count]
                     
                     elif face_selection == "largest":
-                        # При выборе "largest" просто берем take_count лиц с наибольшей площадью, начиная с take_start
-                        selected_indices = sorted_indices[take_start:take_start + take_count]
+                        largest_sorted = sorted(
+                            all_indices,
+                            key=lambda idx: face_info[idx]['area'],
+                            reverse=True
+                        )
+                        selected_indices = largest_sorted[take_start:take_start + take_count]
                     
                     elif face_selection == "index":
                         # В режиме "index" просто берем лица, начиная с take_start
@@ -1209,7 +1233,7 @@ class MaskHelper:
     RETURN_TYPES = ("IMAGE","MASK","IMAGE","IMAGE")
     RETURN_NAMES = ("IMAGE","MASK","MASK_PREVIEW","SWAPPED_FACE")
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Masking"
 
     def execute(self, image, swapped_image, bbox_model_name, bbox_threshold, bbox_dilation, bbox_crop_factor, bbox_drop_size, sam_model_name, sam_dilation, sam_threshold, bbox_expansion, mask_hint_threshold, mask_hint_use_negative, morphology_operation, morphology_distance, blur_radius, sigma_factor, mask_optional=None):
         device = model_management.get_torch_device()
@@ -1473,6 +1497,7 @@ class MaskHelper:
                 face_segment[...,3] = mask[i]
 
                 result = rgba2rgb_tensor(result)
+                result = result.cpu()  # Перемещаем результат обратно на CPU
 
                 pbar.update(1)
 
@@ -1511,7 +1536,7 @@ class ImageDublicator:
     RETURN_NAMES = ("IMAGES",)
     OUTPUT_IS_LIST = (True,)
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Utils"
 
     def execute(self, image, count):
         images = [image for i in range(count)]
@@ -1529,7 +1554,7 @@ class ImageRGBA2RGB:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Utils"
 
     def execute(self, image):
         out = rgba2rgb_tensor(image)
@@ -1560,7 +1585,7 @@ class MakeFaceModelBatch:
     RETURN_NAMES = ("FACE_MODELS",)
     FUNCTION = "execute"
 
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def execute(self, **kwargs):
         if len(kwargs) > 0:
@@ -1593,7 +1618,7 @@ class ReActorOptions:
 
     RETURN_TYPES = ("OPTIONS",)
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def execute(self,input_faces_order, input_faces_index, detect_gender_input, source_faces_order, source_faces_index, detect_gender_source, console_log_level, restore_swapped_only):
         options: dict = {
@@ -1625,7 +1650,7 @@ class ReActorFaceBoost:
 
     RETURN_TYPES = ("FACE_BOOST",)
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Face Swap"
 
     def execute(self,enabled,boost_model,interpolation,visibility,codeformer_weight,restore_with_main_after):
         face_boost: dict = {
@@ -1638,6 +1663,7 @@ class ReActorFaceBoost:
         }
         return (face_boost, )
 
+
 class ReActorUnload:
     @classmethod
     def INPUT_TYPES(s):
@@ -1649,11 +1675,64 @@ class ReActorUnload:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "execute"
-    CATEGORY = "🌌 ReActor"
+    CATEGORY = "🌌 ReActor/Utils"
 
     def execute(self, trigger):
         unload_all_models()
         return (trigger,)
+
+
+class ReActorFaceSimilarity:
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "image1": ("IMAGE",),
+                "image2": ("IMAGE",),
+            }
+        }
+
+    RETURN_TYPES = ("FLOAT", "STRING")
+    RETURN_NAMES = ("similarity_float", "similarity_text")
+    FUNCTION = "compare_faces"
+    CATEGORY = "🌌 ReActor/Utils"
+
+    def compare_faces(self, image1, image2):
+        
+        apply_log_level(0)
+
+        # 1. Конвертируем тензоры ComfyUI в формат OpenCV (BGR)
+        img1_cv = 255. * image1[0].cpu().numpy()
+        img1_cv = cv2.cvtColor(img1_cv.astype(np.uint8), cv2.COLOR_RGB2BGR)
+
+        img2_cv = 255. * image2[0].cpu().numpy()
+        img2_cv = cv2.cvtColor(img2_cv.astype(np.uint8), cv2.COLOR_RGB2BGR)
+
+        # 2. Ищем лица через
+        faces1 = analyze_faces(img1_cv, det_size=(640, 640))
+        faces2 = analyze_faces(img2_cv, det_size=(640, 640))
+
+        # 3. Защита от отсутствия лиц
+        if not faces1 or not faces2:
+            return (0.0, "Face not found in one or both images")
+
+        # Берем первые найденные лица
+        face1 = faces1[0]
+        face2 = faces2[0]
+
+        # 4. Вычисляем косинусное сходство (Cosine Similarity)
+        emb1 = face1.normed_embedding
+        emb2 = face2.normed_embedding
+        
+        # Скалярное произведение нормализованных векторов
+        similarity = np.dot(emb1, emb2) / (np.linalg.norm(emb1) * np.linalg.norm(emb2))
+
+        # 5. Форматируем результат
+        sim_float = float(similarity)
+        sim_float = max(0.0, min(1.0, sim_float)) 
+        sim_text = f"{sim_float * 100:.2f}%"
+
+        return (sim_float, sim_text)
 
 
 NODE_CLASS_MAPPINGS = {
@@ -1664,6 +1743,8 @@ NODE_CLASS_MAPPINGS = {
     "ReActorFaceBoost": ReActorFaceBoost,
     "ReActorMaskHelper": MaskHelper,
     "ReActorSetWeight": ReActorWeight,
+    "ReActorFaceSwapExtract": ReActorFaceSwapExtract,
+    "ReActorFacePasteBack": ReActorFacePasteBack,
     # --- Operations with Face Models ---
     "ReActorSaveFaceModel": SaveFaceModel,
     "ReActorLoadFaceModel": LoadFaceModel,
@@ -1672,9 +1753,13 @@ NODE_CLASS_MAPPINGS = {
     # --- Additional Nodes ---
     "ReActorRestoreFace": RestoreFace,
     "ReActorRestoreFaceAdvanced": RestoreFaceAdvanced,
+    "ReActorFaceSimilarity": ReActorFaceSimilarity,
     "ReActorImageDublicator": ImageDublicator,
     "ImageRGBA2RGB": ImageRGBA2RGB,
     "ReActorUnload": ReActorUnload,
+    "DLSS5FrameEnhancer": DLSS5FrameEnhancer,
+    "ReActorCinematicEnhancer": ReActorCinematicEnhancer,
+    "ReActorImageLoaderFromPath": ReActorImageLoaderFromPath,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -1685,6 +1770,8 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "ReActorFaceBoost": "ReActor 🌌 Face Booster",
     "ReActorMaskHelper": "ReActor 🌌 Masking Helper",
     "ReActorSetWeight": "ReActor 🌌 Set Face Swap Weight",
+    "ReActorFaceSwapExtract": "[BETA] Face Swap Extract 🌌 ReActor",
+    "ReActorFacePasteBack": "[BETA] Face Paste Back 🌌 ReActor",
     # --- Operations with Face Models ---
     "ReActorSaveFaceModel": "Save Face Model 🌌 ReActor",
     "ReActorLoadFaceModel": "Load Face Model 🌌 ReActor",
@@ -1693,7 +1780,11 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     # --- Additional Nodes ---
     "ReActorRestoreFace": "Restore Face 🌌 ReActor",
     "ReActorRestoreFaceAdvanced": "Restore Face Advanced 🌌 ReActor",
+    "ReActorFaceSimilarity": "Face Similarity 🌌 ReActor",
     "ReActorImageDublicator": "Image Dublicator (List) 🌌 ReActor",
     "ImageRGBA2RGB": "Convert RGBA to RGB 🌌 ReActor",
     "ReActorUnload": "Unload ReActor Models 🌌 ReActor",
+    "DLSS5FrameEnhancer": "DLSS5 Frame Enhancer 🌌 ReActor",
+    "ReActorCinematicEnhancer": "Cinematic Enhancer 🌌 ReActor",
+    "ReActorImageLoaderFromPath": "Load Image from Path 🌌 ReActor",
 }

@@ -2,15 +2,7 @@
 
   <img src="https://github.com/Gourieff/Assets/raw/main/sd-webui-reactor/ReActor_logo_NEW_RU.png?raw=true" alt="logo" width="180px"/>
 
-  ![Version](https://img.shields.io/badge/версия_нода-0.6.2_alpha1-lightgreen?style=for-the-badge&labelColor=darkgreen)
-  
-  <!--<sup>
-  <font color=brightred>
-
-  ## !!! [Важные изменения](#latestupdate) !!!<br>Не забудьте добавить Нод заново в существующие воркфлоу
-  
-  </font>
-  </sup>-->
+  ![Version](https://img.shields.io/badge/версия_нода-0.7.3_alpha1-lightgreen?style=for-the-badge&labelColor=darkgreen)
 
   <a href="https://boosty.to/artgourieff" target="_blank">
     <img src="https://lovemet.ru/img/boosty.jpg" width="108" alt="Поддержать проект на Boosty"/>
@@ -52,17 +44,64 @@
 
 <a name="latestupdate">
 
-## Что нового в последнем обновлении
+## Что нового в последних обновлениях
 
-### 0.6.2 <sub><sup>ALPHA1</sup></sub>
+### 0.7.3 <sub><sup>ALPHA1</sup></sub>
 
-- [Экспериментально] Наконец-то! Теперь восстановление лиц затрагивает только заменённые лица
+- **Два новых узла: `Face Swap Extract` и `Face Paste Back`**.<br><u>Логика следующая:</u> мы разрывает процесс свапа, вытаскиваем построенное новое лицо (Face Swap Extract) и перед тем, как вставить его на целевое изображение, прогоняем это лицо через любой хороший апскейлер (например, [KISR2](https://github.com/kandinskylab/kandinsky-image-sr)), бустим за счёт этого детализацию и разрешение, и только после этого производим сам свап на целевом изображении (Face Paste Back). Что это даёт? HD детализацию и точность даже на высоких разрешениях, несмотря на то, что сами модели свапа имеют разрешение всего 128/256px.<br><u>Рабочие процессы:</u> [HF]:</u><br>[ReActor FaceSwap HQ v1.json](https://huggingface.co/datasets/Gourieff/ReActor/blob/main/workflows/ReActor%20FaceSwap%20HQ%20v1.json), [ReActor FaceSwap HQ v1.1.json](https://huggingface.co/datasets/Gourieff/ReActor/blob/main/workflows/ReActor%20FaceSwap%20HQ%20v1.1.json)
+- Разные исправления и улучшения: [PR#240](https://github.com/Gourieff/ComfyUI-ReActor/pull/240), [PR#256](https://github.com/Gourieff/ComfyUI-ReActor/pull/256), [PR#258](https://github.com/Gourieff/ComfyUI-ReActor/pull/258), [PR#261](https://github.com/Gourieff/ComfyUI-ReActor/pull/261).
+
+### 0.7.2
+
+- **Новый узел  `Cinematic Enhancer`**. Забудьте о пластиковой коже и скучной картинке. Этот узел поможет вдохнуть душу в любое фотореалистичное изображение. Вы можете добавлять разные эффекты (простое и продвинутое зерно, виньетку, размытие, коррекцию цвета, HDR) и применить LUT.<br><u>Требования:</u>
+  - Положите LUT-файлы в `models/luts`, небольшую коллекцию можете найти [тут](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/luts)<br>
+  - `pip install colour-science` в Пайтон вашего Comfy -ИЛИ- просто запустите install.bat (пользователи Win) внутри папки РеАктора
+
+  *Вдохновлено такими узлами как: Image Apply LUT ([essentials](https://github.com/cubiq/ComfyUI_essentials)), LayerFilter: Film V2 ([LayerStyle](https://github.com/chflame163/ComfyUI_LayerStyle)), Color Correction ([post-processing-nodes](https://github.com/EllangoK/ComfyUI-post-processing-nodes)), HDR Effects ([SuperBeasts](https://github.com/SuperBeastsAI/ComfyUI-SuperBeasts))*
+
+- **Улучшение `DLSS5 Frame Enhancer`**: добавлена поддержка обработки огромных изображений (свыше 4096px по длинной стороне), добавлен `tqdm` прогресс бар в консоле
+- Разделение узлов на подкатегории
+- Скрипт инсталлятора обновлён для лучшей поддержки разных версий Python
+- Прочие улучшения и исправления
+
+### 0.7.1
+
+- **Новый узел `DLSS5 Frame Enhancer`**. Новейшая технология DLSS 5 от NVIDIA для улучшения качества изображения (кадра целиком или лиц по маске).<br><u>Следуйте [инструкции по установке](https://github.com/Gourieff/ComfyUI-ReActor/blob/main/r_dlssnr/dll/README.md).</u><br><pre>Интеграция работает в изолированном Host-режиме, что полностью исключает конфликты с CUDA-контекстом ComfyUI.<br>Огромная благодарность автору проекта [Merserk/dlss5-visual-enhancer](https://github.com/Merserk/dlss5-visual-enhancer) за C++ обертку (neuroframe_engine.dll и neuroframe_caller.dll), которая легла в основу вычислительного моста для данного узла.<br>Также благодарность Gemini 3.1 Pro (через [Google Gemini](https://gemini.google.com/app)) за ассистирование и помощь.</pre><u>Требования:</u>
+  - Windows 10/11
+  - NVIDIA display driver >= 616.x
+  - NVIDIA RTX 40/50-series GPU
+(совместимость с более старыми сериями RTX не подтверждена)
+- Прочие улучшения и исправления
+
+### 0.7.0
+
+- 💥 **Важное обновление! ☢ Новое ядро РеАктора!**<br>✅ Библиотека `Insightface` больше не требуется!<br>✅ `C++ Build Tools` больше не требуются!<br>✅ Более простой процесс установки!<br>✅ Поддержка `Numpy 2.x` и `1.x`!<br>⚠ <u>Результат Свапа теперь слегка отличается</u>. Сложно сказать, хуже или лучше — результат просто чуть-чуть другой. По показателям схожести (оценка косинусного сходства векторов эмбеддингов лиц) результат стал немного лучше (хоть и незначительно), чем с Insightface.<br>Подробнее здесь: https://t.me/reactor_faceswap/55
+- Новый узел "Face Similarity" для проверки схожести лиц после свапа
+- Исправление "HyperSwap CPU Float normalization" (спасибо @Buumcode, Issue [#183](https://github.com/Gourieff/ComfyUI-ReActor/issues/183))
+- Исправлено: проблема определения пола и логика индексов лиц (Issue [#234](https://github.com/Gourieff/ComfyUI-ReActor/issues/234))
+- Улучшен `install.bat` для поддержки запуска установки в Comfy Desktop
+- Прочие улучшения и исправления
+
+<details>
+	<summary><a>Предыдущие версии</a></summary>
+
+### 0.6.2
+
+- Добавлена поддержка моделей HyperSwap от команды FaceFusion Labs (спасибо [@Buumcode](https://github.com/Buumcode) за вариант реализации)<br>Модели можно скачать [отсюда](https://huggingface.co/facefusion/models-3.3.0/tree/main)<br>(hyperswap_1a_256.onnx, hyperswap_1b_256.onnx, hyperswap_1c_256.onnx)<br>и положить в папку `ComfyUI/models/hyperswap`
+
+<center>
+<img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-04-3.jpg?raw=true" alt="0.6.2-whatsnew-04-3" width="100%"/>
+</center>
+
+[Сравнение](https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2_swapmodels_compare.png) моделей Inswapper, Reswapper, HyperSwap
+
+- Теперь восстановление лиц затрагивает только заменённые лица
 
 <center>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-01-ru.jpg?raw=true" alt="0.6.2-whatsnew-01" width="100%"/>
 </center>
 
-- [Экспериментально] Новый узел "Restore Face Advanced" с фильтром по лицам, спасибо https://github.com/Buumcode за реализацию "Фильтра восстановления лиц"<br>Этот узел помогает применить восстановление именно к нужному лицу или лицам
+- Новый узел "Restore Face Advanced" с фильтром по лицам, спасибо https://github.com/Buumcode за реализацию "Фильтра восстановления лиц"<br>Этот узел помогает применить восстановление именно к нужному лицу или лицам
 
 <center>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-02.jpg?raw=true" alt="0.6.2-whatsnew-02" width="100%"/>
@@ -73,6 +112,8 @@
 <center>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-03.jpg?raw=true" alt="0.6.2-whatsnew-03" width="50%"/>
 </center>
+
+- Исправления и улучшения
 
 ### 0.6.1
 
@@ -91,9 +132,6 @@
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.0-whatsnew-02.jpg?raw=true" alt="0.6.0-whatsnew-02" width="100%"/>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.0-alpha1-01.gif?raw=true" alt="0.6.0-whatsnew-03" width="540px"/>
 </center>
-
-<details>
-	<summary><a>Предыдущие версии</a></summary>
 
 ### 0.5.2
 
@@ -241,37 +279,45 @@ Basic workflow [💾](https://github.com/Gourieff/Assets/blob/main/comfyui-react
 
 ## Установка
 
-<details>
-	<summary>Портативная версия <a href="https://github.com/comfyanonymous/ComfyUI">ComfyUI</a> для Windows</summary>
+### Для различных версий <a href="https://github.com/Comfy-Org/ComfyUI#installing">Comfy</a>
 
-1. Сделайте следующее:
-   - Установите [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (Например, версию Community - этот шаг нужен для правильной компиляции библиотеки Insightface)
-   - ИЛИ только [VS C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), выберите "Desktop Development with C++" в разделе "Workloads -> Desktop & Mobile"
-   - ИЛИ если же вы не хотите устанавливать что-либо из вышеуказанного - выполните [данные шаги (раздел. I)](#insightfacebuild)
-2. Выберите из двух вариантов:
-   - (ComfyUI Manager) Откройте ComfyUI Manager, нажвите "Install Custom Nodes", введите "ReActor" в поле "Search" и далее нажмите "Install". После того, как ComfyUI завершит установку, перезагрузите сервер.
+1. Выберите из трёх вариантов:
+   - (Comfy CLI) `comfy node install comfyui-reactor`
+   - (ComfyUI Manager) Откройте ComfyUI Manager, нажмите "Install Custom Nodes", введите "ReActor" в поле "Search" и далее нажмите "Install". После того, как ComfyUI завершит установку, перезагрузите сервер.
    - (Вручную) Перейдите в `ComfyUI\custom_nodes`, откройте Консоль и выполните `git clone https://github.com/Gourieff/ComfyUI-ReActor`
-3. Перейдите `ComfyUI\custom_nodes\ComfyUI-ReActor` и запустите `install.bat`, дождитесь окончания установки
-4. Если модель "face_yolov8m.pt" у вас отсутствует - можете скачать её [отсюда](https://huggingface.co/datasets/Gourieff/ReActor/blob/main/models/detection/bbox/face_yolov8m.pt) и положить в папку "ComfyUI\models\ultralytics\bbox"<br>
-То же самое и с "Sams" моделями, скачайте одну или обе [отсюда](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models/sams) - и положите в папку "ComfyUI\models\sams"
-5. Запустите ComfyUI и найдите ReActor Node внутри меню `ReActor` или через поиск
+2. Перейдите `ComfyUI\custom_nodes\ComfyUI-ReActor` и запустите `install.bat`(Win) или `python install.py` (Linux/MacOS, для Python окружения используемого для вашего Comfy), дождитесь окончания установки.
+3. Скачайте необходимые модели из Раздела "Модели" ниже.
+4. Запустите Comfy и найдите узлы ReActor внутри меню `🌌 ReActor` или через поиск.
 
-</details>
+## Модели
+
+ - buffalo_l: скачиваются при первом запуске в `ComfyUI\models\insightface\models\buffalo_l`, для ручного скачивания доступны [здесь](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models)
+ - inswapper_128: скачивается при установке в `ComfyUI\models\insightface`, для ручного скачивания доступны [здесь](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models)
+ - reswapper_128/256: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models скачать в `ComfyUI\models\reswapper`
+ - hyperswap_256: https://huggingface.co/facefusion/models-3.3.0/tree/main (hyperswap_1a_256.onnx, hyperswap_1b_256.onnx, hyperswap_1c_256.onnx) скачать в `ComfyUI\models\hyperswap`
+ - Face restoration models: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models/facerestore_models скачать любые предпочитаемые в `ComfyUI\models\facerestore_models`
+ - Ultralytics model: https://huggingface.co/datasets/Gourieff/ReActor/blob/main/models/detection/bbox/face_yolov8m.pt скачать в `ComfyUI\models\ultralytics\bbox`
+ - SAM models: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models/sams скачать в `ComfyUI\models\sams`
+ - LUT collection: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/luts put into `models\luts`
 
 <a name="usage">
 
 ## Использование
 
-Вы можете найти ноды ReActor внутри меню `ReActor` или через поиск (достаточно ввести "ReActor" в поисковой строке)
+Вы можете найти ноды ReActor внутри меню `🌌 ReActor` или через поиск (достаточно ввести "ReActor" в поисковой строке)
 
-Список нодов:
+Рабочие процессы:<br>https://huggingface.co/datasets/Gourieff/ReActor/tree/main/workflows<br>https://boosty.to/artgourieff?subscriptionLevelId=2362051<br>https://github.com/Gourieff/Assets/tree/main/comfyui-reactor-node/workflows
+
+Список узлов:
 - ••• Основные •••
-  - ReActorFaceSwap (Основной нод)
-  - ReActorFaceSwapOpt (Основной нод с доп. входом Options)
+  - ReActorFaceSwap (Основной узел)
+  - ReActorFaceSwapOpt (Основной узел с доп. входом Options)
   - ReActorOptions (Опции для ReActorFaceSwapOpt)
   - ReActorFaceBoost (Face Booster)
   - ReActorMaskHelper (Masking Helper)
-  - ReActorSetWeight (Задать замены лица)
+  - ReActorSetWeight (Задать вес замены лица)
+  - ReActorFaceSwapExtract (Вытащить сырые данные свапа без вклейки лица)
+  - ReActorFacePasteBack (Сделать свап по сырым данным лица)
 - ••• Работа с моделями лиц •••
   - ReActorSaveFaceModel (Сохранить модель лица)
   - ReActorLoadFaceModel (Загрузить модель лица)
@@ -279,13 +325,17 @@ Basic workflow [💾](https://github.com/Gourieff/Assets/blob/main/comfyui-react
   - ReActorMakeFaceModelBatch (Создать пачку моделей лиц)
 - ••• Дополнительные •••
   - ReActorRestoreFace (Восстановление лиц)
+  - ReActorRestoreFaceAdvanced (Восстановление лиц продвинутое)
+  - ReActorFaceSimilarity (Оценка схожести лиц)
   - ReActorImageDublicator (Сделать из одного изображения несколько дубликатов)
   - ImageRGBA2RGB (Конвертировать RGBA в RGB)
   - ReActorUnload (Выгрузить модели РеАктора из VRAM)
+  - DLSS5FrameEnhancer (Улучшение детализации кадра с NVIDIA DLSS 5)
+  - ReActorCinematicEnhancer (Добавление кинематографических эффектов к изображению)
 
 Соедините все необходимые слоты (slots) и запустите очередь (query).
 
-### Входы основного Нода
+### Входы основного Узла
 
 - `input_image` - это изображение, на котором надо поменять лицо или лица (целевое изображение, аналог "target image" в версии для SD WebUI);
   - Поддерживаемые ноды: "Load Image", "Load Video" или любые другие ноды предоставляющие изображение в качестве выхода;
@@ -298,7 +348,7 @@ Basic workflow [💾](https://github.com/Gourieff/Assets/blob/main/comfyui-react
 - `face_boost` - для соединения с ReActorFaceBoost;
   - Поддерживаемые ноды: "ReActorFaceBoost";
 
-### Выходы основного Нода
+### Выходы основного Узла
 
 - `IMAGE` - выход с готовым изображением (результатом);
   - Поддерживаемые ноды: любые ноды с изображением на входе;
@@ -360,53 +410,19 @@ ReActor заменит только то лицо, которое удовлет
 
 <a name="insightfacebuild">
 
-### **I. (Для пользователей Windows) Если вы до сих пор не можете установить пакет Insightface по каким-то причинам или же просто не желаете устанавливать Visual Studio или VS C++ Build Tools - сделайте следующее:**
-
-1. (ComfyUI Portable) Находясь в корневой директории, проверьте версию Python:<br>запустите CMD и выполните `python_embeded\python.exe -V`<br>Вы должны увидеть версию или 3.10, или 3.11, или 3.12, или 3.13
-2. Скачайте готовый пакет Insightface в соответствии с версией Python из предыдущего шага: [для Python 3.10](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp310-cp310-win_amd64.whl), [для Python 3.11](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp311-cp311-win_amd64.whl), [для Python 3.12](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp312-cp312-win_amd64.whl), [для Python 3.13](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp313-cp313-win_amd64.whl) - и сохраните в корневую директорию ComfyUI, если вы используете ComfyUI Portable
-3. Обновите PIP:<br>
-   `python_embeded\python.exe -m pip install -U pip`
-4. Затем установите Insightface:
-  <br>(для 3.10) `python_embeded\python.exe -m pip install insightface-0.7.3-cp310-cp310-win_amd64.whl`
-  <br>(для 3.11) `python_embeded\python.exe -m pip install insightface-0.7.3-cp311-cp311-win_amd64.whl`
-  <br>(для 3.12) `python_embeded\python.exe -m pip install insightface-0.7.3-cp312-cp312-win_amd64.whl`
-  <br>(для 3.13) `python_embeded\python.exe -m pip install insightface-0.7.3-cp313-cp313-win_amd64.whl`
-5. Готово!
-
-### **II. "AttributeError: 'NoneType' object has no attribute 'get'"**
+### **I. "AttributeError: 'NoneType' object has no attribute 'get'"**
 
 Эта ошибка появляется, если что-то не так с файлом модели `inswapper_128.onnx`
 
 Скачайте вручную по ссылке [отсюда](https://huggingface.co/datasets/Gourieff/ReActor/resolve/main/models/inswapper_128.onnx)
 и сохраните в директорию `ComfyUI\models\insightface`, заменив имеющийся файл
 
-### **III. "reactor.execute() got an unexpected keyword argument 'reference_image'"**
+### **II. "reactor.execute() got an unexpected keyword argument 'reference_image'"**
 
 Это означает, что поменялось обозначение входных точек (input points) всвязи с последним обновлением<br>
 Удалите из вашего рабочего пространства имеющийся ReActor Node и добавьте его снова
 
-### **IV. ControlNet Aux Node IMPORT failed - при использовании совместно с нодом ReActor**
-
-1. Закройте или остановите ComfyUI сервер, если он запущен
-2. Перейдите в корневую папку ComfyUI, откройте консоль CMD и выполните следующее:
-   - `python_embeded\python.exe -m pip uninstall -y opencv-python opencv-contrib-python opencv-python-headless`
-   - `python_embeded\python.exe -m pip install opencv-python==4.7.0.72`
-3. Готово!
-
-<img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/uploads/reactor-w-controlnet.png?raw=true" alt="reactor+controlnet" />
-
-### **V. "ModuleNotFoundError: No module named 'basicsr'" или "subprocess-exited-with-error" при установке пакета future-0.18.3**
-
-- Скачайте https://github.com/Gourieff/Assets/raw/main/comfyui-reactor-node/future-0.18.3-py3-none-any.whl<br>
-- Скопируйте файл в корневую папку ComfyUI и выполните в консоли:
-
-      python_embeded\python.exe -m pip install future-0.18.3-py3-none-any.whl
-
-- Затем:
-
-      python_embeded\python.exe -m pip install basicsr
-
-### **VI. "fatal: fetch-pack: invalid index-pack output" при исполнении команды `git clone`"**
+### **III. "fatal: fetch-pack: invalid index-pack output" при исполнении команды `git clone`"**
 
 Попробуйте клонировать репозиторий с параметром `--depth=1` (только последний коммит):
 

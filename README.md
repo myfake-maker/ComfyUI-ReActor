@@ -2,16 +2,8 @@
 
   <img src="https://github.com/Gourieff/Assets/raw/main/sd-webui-reactor/ReActor_logo_NEW_EN.png?raw=true" alt="logo" width="180px"/>
 
-  ![Version](https://img.shields.io/badge/node_version-0.6.2_alpha1-lightgreen?style=for-the-badge&labelColor=darkgreen)
+  ![Version](https://img.shields.io/badge/node_version-0.7.3_alpha1-lightgreen?style=for-the-badge&labelColor=darkgreen)
 
-  <!--<sup>
-  <font color=brightred>
-
-  ## !!! [Important Update](#latestupdate) !!!<br>Don't forget to add the Node again in existing workflows
-  
-  </font>
-  </sup>-->
-  
   <a href="https://boosty.to/artgourieff" target="_blank">
     <img src="https://lovemet.ru/img/boosty.jpg" width="108" alt="Support Me on Boosty"/>
     <br>
@@ -52,17 +44,64 @@
 
 <a name="latestupdate">
 
-## What's new in the latest update
+## What's new in the latest updates
 
-### 0.6.2 <sub><sup>ALPHA1</sup></sub>
+### 0.7.3 <sub><sup>ALPHA1</sup></sub>
 
-- [Experimental] At last! Face restoration process affects only swapped faces
+- **Two new nodes: `Face Swap Extract` и `Face Paste Back`**.<br><u>The logic is as follows:</u> we split the swap process, extract the just-built new face (Face Swap Extract) and before pasting it back into the target image, we run this face through any HQ upscaler (e.g. [KISR2](https://github.com/kandinskylab/kandinsky-image-sr)), boosting face details and resolution, and only after that we perform the swap itself on the target image (Face Paste Back). What does this achieve? HD detail and accuracy even at high resolutions, despite the fact that the swap models themselves have a resolution of only 128/256px.<br><u>Workflows [HF]:</u><br>[ReActor FaceSwap HQ v1.json](https://huggingface.co/datasets/Gourieff/ReActor/blob/main/workflows/ReActor%20FaceSwap%20HQ%20v1.json), [ReActor FaceSwap HQ v1.1.json](https://huggingface.co/datasets/Gourieff/ReActor/blob/main/workflows/ReActor%20FaceSwap%20HQ%20v1.1.json)
+- Different fixes and improvements: [PR#240](https://github.com/Gourieff/ComfyUI-ReActor/pull/240), [PR#256](https://github.com/Gourieff/ComfyUI-ReActor/pull/256), [PR#258](https://github.com/Gourieff/ComfyUI-ReActor/pull/258), [PR#261](https://github.com/Gourieff/ComfyUI-ReActor/pull/261).
+
+### 0.7.2
+
+- **New `Cinematic Enhancer` node**. Forget about plastic skin and boring pictures. This Node can help make any photorealistic image more soulful. You can add different effects (simple or advanced grain, vignette, blur, color correction, HDR) and apply LUT.<br><u>Requirements:</u>
+  - Put LUT-files in `models/luts`, you can find some collection [here](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/luts)<br>
+  - `pip install colour-science` in your Comfy Python -OR- just run install.bat (Win users) in the ReActor's folder
+
+  *Inspired by such nodes as: Image Apply LUT ([essentials](https://github.com/cubiq/ComfyUI_essentials)), LayerFilter: Film V2 ([LayerStyle](https://github.com/chflame163/ComfyUI_LayerStyle)), Color Correction ([post-processing-nodes](https://github.com/EllangoK/ComfyUI-post-processing-nodes)), HDR Effects ([SuperBeasts](https://github.com/SuperBeastsAI/ComfyUI-SuperBeasts))*
+  
+- **`DLSS5 Frame Enhancer` improved**: added support for processing huge images (over 4096px on the long side), added `tqdm` progress bar in the console
+- Nodes divided into subcategories
+- The installer script updated to better support of different Py's versions
+- Different fixes and improvements
+
+### 0.7.1
+
+- **New `DLSS5 Frame Enhancer` node**. NVIDIA's latest DLSS 5 technology for enhancing image quality (both overall frame or faces by mask). <br><u>See [Installation Instructions](https://github.com/Gourieff/ComfyUI-ReActor/blob/main/r_dlssnr/dll/README.md).</u><br><pre>The integration operates in an isolated Host mode, fully eliminating conflicts with ComfyUI's CUDA context.<br>Huge thanks to the author of the [Merserk/dlss5-visual-enhancer](https://github.com/Merserk/dlss5-visual-enhancer) project for the C++ wrapper (neuroframe_engine.dll and neuroframe_caller.dll), which formed the base of the computational bridge for this node.<br>Also thanks Gemini 3.1 Pro (via [Google Gemini](https://gemini.google.com/app)) for the contribution.</pre><u>Requirements:</u>
+  - Windows 10/11
+  - NVIDIA display driver >= 616.x
+  - NVIDIA RTX 40/50-series GPU<br>
+(compatibility with older RTX series is unconfirmed)
+- Other fixes and improvements
+
+### 0.7.0
+
+- 💥 **Big Update! ☢ New ReActor Core!**<br>✅ No `Insightface` required!<br>✅ No `C++ Build Tools` required!<br>✅ Instalation process is much easier now!<br>✅ `Numpy 2.x` friendly as well as `1.x`!<br>⚠ <u>A swap result is slightly different now</u>. Hard to say if it’s "better" or "worse" — it’s just a bit different. But if we look at the numbers (cosine similarity of face embeddings), the accuracy is actually a little higher than with Insightface.<br>More info you can find here: https://t.me/reactor_faceswap/55
+- New Node "Face Similarity" to check face likeness after you make a swap
+- HyperSwap CPU Float normalization fix (thanks @Buumcode, issue [#183](https://github.com/Gourieff/ComfyUI-ReActor/issues/183))
+- Fixed: gender detection issue and face index logic (issue [#234](https://github.com/Gourieff/ComfyUI-ReActor/issues/234))
+- Comfy Desktop friendly `install.bat`
+- Other fixes and improvements
+
+<details>
+	<summary><a>Previous versions</a></summary>
+
+### 0.6.2
+
+- Added support of HyperSwap models by FaceFusion Labs (thanks [@Buumcode](https://github.com/Buumcode) for contribution)<br>You can download them [here](https://huggingface.co/facefusion/models-3.3.0/tree/main)<br>(hyperswap_1a_256.onnx, hyperswap_1b_256.onnx, hyperswap_1c_256.onnx)<br>and put them into the `ComfyUI\models\hyperswap` directory
+
+<center>
+<img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-04-3.jpg?raw=true" alt="0.6.2-whatsnew-04-3" width="100%"/>
+</center>
+
+[Comparison grid](https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2_swapmodels_compare.png) of Inswapper vs Reswapper vs HyperSwap
+
+- Face restoration process affects only swapped faces
 
 <center>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-01.jpg?raw=true" alt="0.6.2-whatsnew-01" width="100%"/>
 </center>
 
-- [Experimental] New Node "Restore Face Advanced" with Face Restore Filter, thanks https://github.com/Buumcode for implementation of "Restore Face Filter"<br>This node helps you apply the restoration process to the face(s) you need
+- New Node "Restore Face Advanced" with Face Restore Filter, thanks https://github.com/Buumcode for implementation of "Restore Face Filter"<br>This node helps you apply the restoration process to the face(s) you need
 
 <center>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-02.jpg?raw=true" alt="0.6.2-whatsnew-02" width="100%"/>
@@ -73,6 +112,8 @@
 <center>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.2-whatsnew-03.jpg?raw=true" alt="0.6.2-whatsnew-03" width="50%"/>
 </center>
+
+- Fixes and improvements
 
 ### 0.6.1
 
@@ -91,9 +132,6 @@
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.0-whatsnew-02.jpg?raw=true" alt="0.6.0-whatsnew-02" width="100%"/>
 <img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/0.6.0-alpha1-01.gif?raw=true" alt="0.6.0-whatsnew-03" width="540px"/>
 </center>
-
-<details>
-	<summary><a>Previous versions</a></summary>
 
 ### 0.5.2
 
@@ -240,25 +278,33 @@ Thanks to everyone who finds bugs, suggests new features and supports this proje
 
 ## Installation
 
-<details>
-	<summary>Standalone (Portable) <a href="https://github.com/comfyanonymous/ComfyUI">ComfyUI</a> for Windows</summary>
+### For different versions of <a href="https://github.com/Comfy-Org/ComfyUI#installing">Comfy</a>
 
-1. Do the following:
-   - Install [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (Community version - you need this step to build Insightface)
-   - OR only [VS C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and select "Desktop Development with C++" under "Workloads -> Desktop & Mobile"
-   - OR if you don't want to install VS or VS C++ BT - follow [this steps (sec. I)](#insightfacebuild)
-2. Choose between two options:
+1. Choose between three options:
+   - (Comfy CLI) `comfy node install comfyui-reactor`
    - (ComfyUI Manager) Open ComfyUI Manager, click "Install Custom Nodes", type "ReActor" in the "Search" field and then click "Install". After ComfyUI will complete the process - please restart the Server.
    - (Manually) Go to `ComfyUI\custom_nodes`, open Console and run `git clone https://github.com/Gourieff/ComfyUI-ReActor`
-3. Go to `ComfyUI\custom_nodes\ComfyUI-ReActor` and run `install.bat`
-4. If you don't have the "face_yolov8m.pt" Ultralytics model - you can download it from the [Assets](https://huggingface.co/datasets/Gourieff/ReActor/blob/main/models/detection/bbox/face_yolov8m.pt) and put it into the "ComfyUI\models\ultralytics\bbox" directory<br>As well as one or both of "Sams" models from [here](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models/sams) - download (if you don't have them) and put into the "ComfyUI\models\sams" directory
-5. Run ComfyUI and find there ReActor Nodes inside the menu `ReActor` or by using a search
+2. Go to `ComfyUI\custom_nodes\ComfyUI-ReActor` and run `install.bat`(Win) or `python install.py` (Linux/MacOS, for the Python environment used for your Comfy).
+3. Download required models from the Section below.
+4. Run Comfy and find there ReActor nodes inside the submenu `🌌 ReActor` or by using a search.
 
-</details>
+
+## Models
+
+ - buffalo_l: downloaded on first launch into `ComfyUI\models\insightface\models\buffalo_l`, or you can download manually from [here](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models)
+ - inswapper_128: downloaded during installation into `ComfyUI\models\insightface`, or you can download manually from [here](https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models)
+ - reswapper_128/256: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models put them into `ComfyUI\models\reswapper`
+ - hyperswap_256: https://huggingface.co/facefusion/models-3.3.0/tree/main (hyperswap_1a_256.onnx, hyperswap_1b_256.onnx, hyperswap_1c_256.onnx) put them into `ComfyUI\models\hyperswap`
+ - Face restoration models: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models/facerestore_models put any you like into `ComfyUI\models\facerestore_models`
+ - Ultralytics model: https://huggingface.co/datasets/Gourieff/ReActor/blob/main/models/detection/bbox/face_yolov8m.pt put into `ComfyUI\models\ultralytics\bbox`
+ - SAM models: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/models/sams put into `ComfyUI\models\sams`
+ - LUT collection: https://huggingface.co/datasets/Gourieff/ReActor/tree/main/luts put into `models\luts`
 
 ## Usage
 
-You can find ReActor Nodes inside the menu `ReActor` or by using a search (just type "ReActor" in the search field)
+You can find ReActor Nodes inside the menu `🌌 ReActor` or by using a search (just type "ReActor" in the search field)
+
+Workflows:<br>https://huggingface.co/datasets/Gourieff/ReActor/tree/main/workflows<br>https://boosty.to/artgourieff?subscriptionLevelId=2362051<br>https://github.com/Gourieff/Assets/tree/main/comfyui-reactor-node/workflows
 
 List of Nodes:
 - ••• Main Nodes •••
@@ -268,6 +314,8 @@ List of Nodes:
   - ReActorFaceBoost (Face Booster Node)
   - ReActorMaskHelper (Masking Helper)
   - ReActorSetWeight (Set Face Swap Weight)
+  - ReActorFaceSwapExtract (Extract RAW data without swapping the face)
+  - ReActorFacePasteBack (Blend RAW data back into frames)
 - ••• Operations with Face Models •••
   - ReActorSaveFaceModel (Save Face Model)
   - ReActorLoadFaceModel (Load Face Model)
@@ -275,9 +323,13 @@ List of Nodes:
   - ReActorMakeFaceModelBatch (Make Face Model Batch)
 - ••• Additional Nodes •••
   - ReActorRestoreFace (Face Restoration)
+  - ReActorRestoreFaceAdvanced (Restore Face Advanced)
+  - ReActorFaceSimilarity (Face Similarity)
   - ReActorImageDublicator (Dublicate one Image to Images List)
   - ImageRGBA2RGB (Convert RGBA to RGB)
   - ReActorUnload (Unload ReActor models from VRAM)
+  - DLSS5FrameEnhancer (Enhance frame quality with NVIDIA DLSS 5)
+  - ReActorCinematicEnhancer (Add cinematic effects to any image)
 
 Connect all required slots and run the query.
 
@@ -353,55 +405,19 @@ You can set the strength of face swap for `source_image` or `face_model` from 0%
 
 ## Troubleshooting
 
-<a name="insightfacebuild">
-
-### **I. (For Windows users) If you still cannot build Insightface for some reasons or just don't want to install Visual Studio or VS C++ Build Tools - do the following:**
-
-1. (ComfyUI Portable) From the root folder check the version of Python:<br>run CMD and type `python_embeded\python.exe -V`
-2. Download prebuilt Insightface package according to Python's version you see in the previous step: [for Python 3.10](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp310-cp310-win_amd64.whl), [for Python 3.11](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp311-cp311-win_amd64.whl), [for Python 3.12](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp312-cp312-win_amd64.whl), [for Python 3.13](https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp313-cp313-win_amd64.whl) - and put into ComfyUI root folder if you use ComfyUI Portable
-3. Update your PIP:<br>
-   `python_embeded\python.exe -m pip install -U pip`
-4. Then install Insightface:
-  <br>(for 3.10) `python_embeded\python.exe -m pip install insightface-0.7.3-cp310-cp310-win_amd64.whl`
-  <br>(for 3.11) `python_embeded\python.exe -m pip install insightface-0.7.3-cp311-cp311-win_amd64.whl`
-  <br>(for 3.12) `python_embeded\python.exe -m pip install insightface-0.7.3-cp312-cp312-win_amd64.whl`
-  <br>(for 3.13) `python_embeded\python.exe -m pip install insightface-0.7.3-cp313-cp313-win_amd64.whl` 
-5. Enjoy!
-
-### **II. "AttributeError: 'NoneType' object has no attribute 'get'"**
+### **I. "AttributeError: 'NoneType' object has no attribute 'get'"**
 
 This error may occur if there's smth wrong with the model file `inswapper_128.onnx`
 
 Try to download it manually from [here](https://huggingface.co/datasets/Gourieff/ReActor/resolve/main/models/inswapper_128.onnx)
 and put it to the `ComfyUI\models\insightface` replacing existing one
 
-### **III. "reactor.execute() got an unexpected keyword argument 'reference_image'"**
+### **II. "reactor.execute() got an unexpected keyword argument 'reference_image'"**
 
 This means that input points have been changed with the latest update<br>
 Remove the current ReActor Node from your workflow and add it again
 
-### **IV. ControlNet Aux Node IMPORT failed error when using with ReActor Node**
-
-1. Close ComfyUI if it runs
-2. Go to the ComfyUI root folder, open CMD there and run:
-   - `python_embeded\python.exe -m pip uninstall -y opencv-python opencv-contrib-python opencv-python-headless`
-   - `python_embeded\python.exe -m pip install opencv-python==4.7.0.72`
-3. That's it!
-
-<img src="https://github.com/Gourieff/Assets/blob/main/comfyui-reactor-node/uploads/reactor-w-controlnet.png?raw=true" alt="reactor+controlnet" />
-
-### **V. "ModuleNotFoundError: No module named 'basicsr'" or "subprocess-exited-with-error" during future-0.18.3 installation**
-
-- Download https://github.com/Gourieff/Assets/raw/main/comfyui-reactor-node/future-0.18.3-py3-none-any.whl<br>
-- Put it to ComfyUI root And run:
-
-      python_embeded\python.exe -m pip install future-0.18.3-py3-none-any.whl
-
-- Then:
-
-      python_embeded\python.exe -m pip install basicsr
-
-### **VI. "fatal: fetch-pack: invalid index-pack output" when you try to `git clone` the repository"**
+### **III. "fatal: fetch-pack: invalid index-pack output" when you try to `git clone` the repository"**
 
 Try to clone with `--depth=1` (last commit only):
 

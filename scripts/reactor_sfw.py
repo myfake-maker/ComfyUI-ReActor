@@ -31,7 +31,7 @@ def ensure_nsfw_model(nsfwdet_model_path):
     """
     return MODEL_EXISTS
 
-SCORE = 0.96
+SCORE = 0.979
 
 logging.getLogger("transformers").setLevel(logging.ERROR)
 
